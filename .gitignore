@@ -1,0 +1,12 @@
+/build/
+.cache/
+/code.sh
+/compile_commands.json
+/example.webm
+
+# Nix build output symlinks
+/result
+/result-*
+
+# direnv local cache
+.direnv/

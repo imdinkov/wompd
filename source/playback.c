@@ -1,0 +1,83 @@
+#include "playback.h"
+
+u8 playback_init(int *argc, char **argv[]) {
+	audio_init(argc, argv);
+
+	return RET_SUCCESS;
+}
+
+u8 playback_deinit(void) {
+	audio_deinit();
+
+	return RET_SUCCESS;
+}
+
+PlaybackTrack *playback_open(const char *path) {
+	PlaybackTrack *track = malloc(sizeof(PlaybackTrack));
+	if (!track) {
+		LOG_ERROR("Failed to allocate memory for Playback track structure: %s (code %d)", strerror(errno), errno);
+		return nullptr;
+	}
+
+	memset(track, 0, sizeof(PlaybackTrack));
+
+	track->path = path;
+
+	track->state = PLAYBACK_STATE_PAUSED;
+
+	ringbuf_create(&track->ringbuf, 131072, true, true);
+
+	track->decoder = decoder_open(track->path, DECODER_CHANNELS_STEREO);
+	track->decoder->ring_buffer = track->ringbuf;
+
+	track->audio = audio_open(track->decoder->sample_rate, AUDIO_CHANNELS_STEREO, 1);
+	track->audio->ringbuf = track->ringbuf;
+
+	LOG_INFO("Playback opened: %s", track->path);
+
+	return track;
+}
+
+u8 playback_close(PlaybackTrack *track) {
+	audio_close(track->audio);
+	decoder_close(track->decoder);
+
+	free(track);
+	track = NULL;
+
+	LOG_INFO("Playback closed: %s", track->path);
+
+	return RET_SUCCESS;
+}
+
+u8 playback_play(PlaybackTrack *track) {
+	decoder_play(track->decoder);
+	audio_play(track->audio);
+
+	LOG_INFO("Playback started: %s", track->path);
+
+	return RET_SUCCESS;
+}
+
+u8 playback_pause(PlaybackTrack *track) {
+	audio_pause(track->audio);
+	decoder_pause(track->decoder);
+
+	LOG_INFO("Playback stoped: %s", track->path);
+
+	return RET_SUCCESS;
+}
+
+u8 playback_seek(PlaybackTrack *track, u64 target_ms) {
+	decoder_seek(track->decoder, target_ms);
+
+	return RET_SUCCESS;
+}
+
+/*
+u64 playback_get_sample_position(void) {}
+u64 playback_get_sample_duration(void) {}
+u64 playback_get_time_position(void) {}
+u64 playback_get_time_duration(void) {}
+f32 playback_get_progress_ratio(void) {}
+*/
