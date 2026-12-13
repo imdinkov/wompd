@@ -1,6 +1,7 @@
 /build/
 .cache/
 /code.sh
+/develop.sh
 /compile_commands.json
 /example.webm
 
