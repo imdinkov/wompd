@@ -6,6 +6,7 @@ BUILD_DIR = build
 PW_CFLAGS = $(shell pkg-config --cflags libpipewire-0.3)
 PW_LIBS   = $(shell pkg-config --libs   libpipewire-0.3)
 
+# Fetch FFmpeg flags dynamically via pkg-config
 AV_CFLAGS = $(shell pkg-config --cflags libavcodec libavformat libavutil libswresample)
 AV_LIBS   = $(shell pkg-config --libs   libavcodec libavformat libavutil libswresample)
 
