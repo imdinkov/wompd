@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Ivan Dinkov
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef AUDIO_H
 #define AUDIO_H
 

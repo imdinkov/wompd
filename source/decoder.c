@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Ivan Dinkov
+// SPDX-License-Identifier: GPL-3.0-only
+
 #include "decoder.h"
 
 #define MAX_SAMPLES_PER_CHANNEL 8192

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Ivan Dinkov
+// SPDX-License-Identifier: GPL-3.0-only
+
 #include "audio.h"
 
 #include <pipewire/pipewire.h>

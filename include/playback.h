@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Ivan Dinkov
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef PLAYBACK_H
 #define PLAYBACK_H
 

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Ivan Dinkov
+# SPDX-License-Identifier: GPL-3.0-only
+
 {
 	description = "WOMPD C development environment";
 
