@@ -20,4 +20,4 @@ make
 
 ## License
 
-Licensed under the **GNU General Public License version 3.0 only** (`GPL-3.0-only`). See [LICENSE](LICENSE) for more details.
+Licensed under the **GNU General Public License version 3.0** (`GPL-3.0`). See [LICENSE](LICENSE) for more details.
