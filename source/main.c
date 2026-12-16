@@ -1,7 +1,6 @@
 // Copyright (C) 2026 Ivan Dinkov
 // SPDX-License-Identifier: GPL-3.0-only
 
-#include "log.h"
 #include "playback.h"
 #include <unistd.h>
 
@@ -10,6 +9,10 @@
 #define EXAMPLE_DUR 207721000
 
 int main(int argc, char *argv[]) {
+#ifdef DEBUG
+	LOG_WARN("In debug mode");
+#endif
+
 	playback_init(&argc, &argv);
 
 	PlaybackTrack *track = playback_open(EXAMPLE_PATH);

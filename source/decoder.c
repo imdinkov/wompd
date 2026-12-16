@@ -27,14 +27,14 @@ static void *decoder_process(void *data) {
 		int res = 0;
 
 		pthread_mutex_lock(&decoder->mutex);
-		
-		if (decoder->state == DECODER_STATE_STOPPED) {
-			pthread_mutex_unlock(&decoder->mutex);
-			break;
-		}
 
 		while (decoder->state == DECODER_STATE_PAUSED) {
 			pthread_cond_wait(&decoder->cond, &decoder->mutex);
+		}
+
+		if (decoder->state == DECODER_STATE_STOPPED) {
+			pthread_mutex_unlock(&decoder->mutex);
+			break;
 		}
 
 		if (decoder->seek_requested) {
