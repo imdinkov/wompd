@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include "playback.h"
+#include "log.h"
 
 u8 playback_init(int *argc, char **argv[]) {
 	audio_init(argc, argv);
@@ -45,10 +46,12 @@ u8 playback_close(PlaybackTrack *track) {
 	audio_close(track->audio);
 	decoder_close(track->decoder);
 
+	const char *path = track->path;
+
 	free(track);
 	track = NULL;
 
-	LOG_INFO("Playback closed: %s", track->path);
+	LOG_INFO("Playback closed: %s", path);
 
 	return RET_SUCCESS;
 }
