@@ -130,17 +130,6 @@ size_t queue_count_decoupled() {
 	return entry_count_decoupled;
 }
 
-u8 queue_all(struct queue_entry **buffer) {
-	struct queue_entry *entry = entry_current;
-
-	for (size_t i = 0; i < entry_count; i++) {
-		buffer[i] = entry;
-		entry = entry->next;
-	}
-
-	return RET_SUCCESS;
-}
-
 struct queue_entry *queue_step() {
 	entry_current = entry_current->next;
 

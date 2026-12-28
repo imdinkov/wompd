@@ -26,8 +26,6 @@ struct queue_entry *queue_get_indexed(size_t index);
 size_t queue_count();
 size_t queue_count_decoupled();
 
-u8 queue_all(struct queue_entry **buffer);
-
 struct queue_entry *queue_step();
 
 #endif
