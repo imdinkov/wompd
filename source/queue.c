@@ -12,7 +12,7 @@ struct queue_entry *entry_current = nullptr;
 size_t entry_count = 0;
 size_t entry_count_decoupled = 0;
 
-struct queue_entry *queue_create(char *path) {
+struct queue_entry *queue_create(char *path, struct queue_entry *target) {
 	struct queue_entry *entry = malloc(sizeof(struct queue_entry));
 	if (!entry) {
 		LOG_ERROR("Failed to allocate memory for Queue entry structure: %s (code %d)", strerror(errno), errno);
@@ -22,38 +22,44 @@ struct queue_entry *queue_create(char *path) {
 	memset(entry, 0, sizeof(struct queue_entry));
 
 	entry->path = path;
-
 	entry->playing = false;
 
 	if (entry_count == 0) {
+		entry->next = entry;
+		entry->prev = entry;
+
 		entry_start = entry;
 		entry_current = entry;
-		entry->decoupled = false;
-		entry_count++;
 	} else {
-		entry->decoupled = true;
-		entry_count_decoupled++;
+		struct queue_entry *target_next = target->next;
+
+		target->next = entry;
+		target_next->prev = entry;
+
+		entry->prev = target;
+		entry->next = target_next;
 	}
+
+	entry_count++;
 
 	return entry;
 }
 
 u8 queue_destroy(struct queue_entry *entry) {
-	if (!entry->decoupled) {
-		if (entry_current == entry) {
-			if (entry_start != entry) entry_current = entry->prev;
-			else entry_current = entry->next;
-		}
-		if (entry_start == entry) entry_start = entry->next;
+	if (entry_current == entry) {
+		if (entry_start != entry) entry_current = entry->prev;
+		else entry_current = entry->next;
+	}
 
-		struct queue_entry *source_next = entry->next;
-		struct queue_entry *source_prev = entry->prev;
+	if (entry_start == entry) entry_start = entry->next;
 
-		source_prev->next = source_next;
-		source_next->prev = source_prev;
+	struct queue_entry *source_next = entry->next;
+	struct queue_entry *source_prev = entry->prev;
 
-		entry_count--;
-	} else entry_count_decoupled--;
+	source_prev->next = source_next;
+	source_next->prev = source_prev;
+
+	entry_count--;
 
 	free(entry);
 	entry = nullptr;
@@ -62,43 +68,21 @@ u8 queue_destroy(struct queue_entry *entry) {
 }
 
 u8 queue_move(struct queue_entry *source, struct queue_entry *target) {
-	if (source->decoupled) {
-		if (entry_count == 1) {
-			target->next = source;
-			target->prev = source;
+	if (entry_start == source) entry_start = source->next;
 
-			source->next = target;
-			source->prev = target;
-		} else {
-			struct queue_entry *target_next = target->next;
+	struct queue_entry *target_next = target->next;
 
-			target->next = source;
-			target_next->prev = source;
+	struct queue_entry *source_next = source->next;
+	struct queue_entry *source_prev = source->prev;
 
-			source->prev = target;
-			source->next = target_next;
-		}
+	source_prev->next = source_next;
+	source_next->prev = source_prev;
 
-		source->decoupled = false;
-		entry_count++;
-		entry_count_decoupled--;
-	} else {
-		if (entry_start == source) entry_start = source->next;
+	target->next = source;
+	target_next->prev = source;
 
-		struct queue_entry *target_next = target->next;
-
-		struct queue_entry *source_next = source->next;
-		struct queue_entry *source_prev = source->prev;
-
-		source_prev->next = source_next;
-		source_next->prev = source_prev;
-
-		target->next = source;
-		target_next->prev = source;
-
-		source->prev = target;
-		source->next = target_next;
-	}
+	source->prev = target;
+	source->next = target_next;
 
 	return RET_SUCCESS;
 }

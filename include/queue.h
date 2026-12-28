@@ -11,12 +11,11 @@ struct queue_entry {
 
 	bool playing;
 
-	bool decoupled;
 	struct queue_entry *next;
 	struct queue_entry *prev;
 };
 
-struct queue_entry *queue_create(char *path);
+struct queue_entry *queue_create(char *path, struct queue_entry *target);
 u8 queue_destroy(struct queue_entry *entry);
 u8 queue_move(struct queue_entry *source, struct queue_entry *target);
 
