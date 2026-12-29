@@ -4,6 +4,7 @@
 #ifndef DECODER_H
 #define DECODER_H
 
+#include <stdint.h>
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libswresample/swresample.h>
@@ -28,15 +29,15 @@ typedef struct {
 
 	int stream_index;
 
-	u32 sample_rate;
+	uint32_t sample_rate;
 
 	DecoderChannels channels;
 
-	u64 sample_duration;
-	u64 sample_position;
+	uint64_t sample_duration;
+	uint64_t sample_position;
 
 	bool seek_requested;
-	u64 seek_target; // microseconds
+	uint64_t seek_target; // microseconds
 
 	RingBuffer *ring_buffer;
 
@@ -48,14 +49,14 @@ typedef struct {
 } DecoderStream;
 
 DecoderStream *decoder_open(const char *path, const DecoderChannels channels);
-u8 decoder_close(DecoderStream *decoder);
+int decoder_close(DecoderStream *decoder);
 
-u8 decoder_play(DecoderStream *decoder);
-u8 decoder_pause(DecoderStream *decoder);
+int decoder_play(DecoderStream *decoder);
+int decoder_pause(DecoderStream *decoder);
 
-u8 decoder_seek(DecoderStream *decoder, u64 target);
+int decoder_seek(DecoderStream *decoder, uint64_t target);
 
-u64 decoder_get_sample_position(DecoderStream *decoder);
-u64 decoder_get_sample_duration(DecoderStream *decoder);
+uint64_t decoder_get_sample_position(DecoderStream *decoder);
+uint64_t decoder_get_sample_duration(DecoderStream *decoder);
 
 #endif

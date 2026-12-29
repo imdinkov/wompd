@@ -3,13 +3,13 @@
 
 #include "playback.h"
 
-u8 playback_init(int *argc, char **argv[]) {
+int playback_init(int *argc, char **argv[]) {
 	audio_init(argc, argv);
 
 	return RET_SUCCESS;
 }
 
-u8 playback_deinit(void) {
+int playback_deinit(void) {
 	audio_deinit();
 
 	return RET_SUCCESS;
@@ -41,7 +41,7 @@ PlaybackTrack *playback_open(const char *path) {
 	return track;
 }
 
-u8 playback_close(PlaybackTrack *track) {
+int playback_close(PlaybackTrack *track) {
 	ringbuf_clear(track->ringbuf);
 	ringbuf_destroy(&track->ringbuf);
 
@@ -58,7 +58,7 @@ u8 playback_close(PlaybackTrack *track) {
 	return RET_SUCCESS;
 }
 
-u8 playback_play(PlaybackTrack *track) {
+int playback_play(PlaybackTrack *track) {
 	decoder_play(track->decoder);
 	audio_play(track->audio);
 
@@ -67,7 +67,7 @@ u8 playback_play(PlaybackTrack *track) {
 	return RET_SUCCESS;
 }
 
-u8 playback_pause(PlaybackTrack *track) {
+int playback_pause(PlaybackTrack *track) {
 	audio_pause(track->audio);
 	decoder_pause(track->decoder);
 
@@ -76,7 +76,7 @@ u8 playback_pause(PlaybackTrack *track) {
 	return RET_SUCCESS;
 }
 
-u8 playback_seek(PlaybackTrack *track, u64 target_ms) {
+int playback_seek(PlaybackTrack *track, uint64_t target_ms) {
 	decoder_seek(track->decoder, target_ms);
 
 	return RET_SUCCESS;

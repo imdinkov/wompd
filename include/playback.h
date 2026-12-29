@@ -23,16 +23,16 @@ typedef struct {
 	PlaybackState state;
 } PlaybackTrack;
 
-u8 playback_init(int *argc, char **argv[]);
-u8 playback_deinit(void);
+int playback_init(int *argc, char **argv[]);
+int playback_deinit(void);
 
 PlaybackTrack *playback_open(const char *path);
-u8 playback_close(PlaybackTrack *track);
+int playback_close(PlaybackTrack *track);
 
-u8 playback_play(PlaybackTrack *track);
-u8 playback_pause(PlaybackTrack *track);
+int playback_play(PlaybackTrack *track);
+int playback_pause(PlaybackTrack *track);
 
-u8 playback_seek(PlaybackTrack *track, u64 target_ms); // measured in milliseconds
+int playback_seek(PlaybackTrack *track, uint64_t target_ms); // measured in milliseconds
 
 /*
 u64 playback_get_sample_position(void);

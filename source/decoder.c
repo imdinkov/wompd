@@ -3,6 +3,8 @@
 
 #include "decoder.h"
 
+#include "float32.h"
+
 #define MAX_SAMPLES_PER_CHANNEL 8192
 
 static void *decoder_process(void *data) {
@@ -17,7 +19,7 @@ static void *decoder_process(void *data) {
 		return NULL;
 	}
 
-	u8 *audio_block = malloc(MAX_SAMPLES_PER_CHANNEL * decoder->channels * sizeof(f32));
+	uint8_t *audio_block = malloc(MAX_SAMPLES_PER_CHANNEL * decoder->channels * sizeof(float32_t));
 	if (!audio_block) {
 		LOG_ERROR("Failed to allocate memory for resampled audio block: %s (code %d)", strerror(errno), errno);
 		return NULL;
@@ -38,10 +40,10 @@ static void *decoder_process(void *data) {
 		}
 
 		if (decoder->seek_requested) {
-			i64 target_ts = av_rescale_q((i64)decoder->seek_target, AV_TIME_BASE_Q, decoder->format_context->streams[decoder->stream_index]->time_base);
+			int64_t target_ts = av_rescale_q((int64_t)decoder->seek_target, AV_TIME_BASE_Q, decoder->format_context->streams[decoder->stream_index]->time_base);
 
-			i64 min_ts = INT64_MIN;
-			i64 max_ts = INT64_MAX;	
+			int64_t min_ts = INT64_MIN;
+			int64_t max_ts = INT64_MAX;
 
 			res = avformat_seek_file(decoder->format_context, decoder->stream_index, min_ts, target_ts, max_ts, AVSEEK_FLAG_BACKWARD);
 
@@ -74,15 +76,15 @@ static void *decoder_process(void *data) {
 			if (res == AVERROR(EAGAIN) || res == AVERROR_EOF) break;
 			if (res < 0) break;
 
-			u8 *out_planes[1] = { audio_block };
-			int converted_count = swr_convert(decoder->resampler_context, out_planes, MAX_SAMPLES_PER_CHANNEL, (const u8 **)frame->data, frame->nb_samples);
+			uint8_t *out_planes[1] = { audio_block };
+			int converted_count = swr_convert(decoder->resampler_context, out_planes, MAX_SAMPLES_PER_CHANNEL, (const uint8_t **)frame->data, frame->nb_samples);
 
 			if (converted_count < 0) {
 				char err_buf[AV_ERROR_MAX_STRING_SIZE];
 				av_strerror(converted_count, err_buf, sizeof(err_buf));
 				LOG_ERROR("Error during swr_convert: %s (code: %d)", err_buf, converted_count);
 			} else if (converted_count > 0) {
-				size_t bytes_to_write = converted_count * decoder->channels * sizeof(f32);
+				size_t bytes_to_write = converted_count * decoder->channels * sizeof(float32_t);
 				ringbuf_write(decoder->ring_buffer, audio_block, bytes_to_write);
 			}
 
@@ -167,12 +169,12 @@ DecoderStream *decoder_open(const char *path, const DecoderChannels channels) {
 		goto cleanup;
 	}
 
-	decoder->sample_rate = (u32)decoder->codec_context->sample_rate;
+	decoder->sample_rate = (uint32_t)decoder->codec_context->sample_rate;
 
 	AVChannelLayout out_sample_channels = {0};
 	if (channels == 0) {
 		av_channel_layout_copy(&out_sample_channels, &decoder->codec_context->ch_layout);
-		decoder->channels = (u32)decoder->codec_context->ch_layout.nb_channels;
+		decoder->channels = (uint32_t)decoder->codec_context->ch_layout.nb_channels;
 	} else {
 		av_channel_layout_default(&out_sample_channels, channels);
 		decoder->channels = channels;
@@ -197,11 +199,11 @@ DecoderStream *decoder_open(const char *path, const DecoderChannels channels) {
 
 	AVStream *stream = decoder->format_context->streams[decoder->stream_index];
 
-	i64 duration_us = 0;
+	int64_t duration_us = 0;
 	if (stream->duration != AV_NOPTS_VALUE && stream->duration > 0) duration_us = av_rescale_q(stream->duration, stream->time_base, AV_TIME_BASE_Q);
 	else if (decoder->format_context->duration != AV_NOPTS_VALUE && decoder->format_context->duration > 0) duration_us = decoder->format_context->duration;
 	else if (decoder->format_context->bit_rate > 0 && decoder->format_context->pb) {
-		i64 file_size = avio_size(decoder->format_context->pb);
+		int64_t file_size = avio_size(decoder->format_context->pb);
 		if (file_size > 0) duration_us = (file_size * 8 * AV_TIME_BASE) / decoder->format_context->bit_rate;
 	}
 
@@ -225,7 +227,7 @@ cleanup:
 	return nullptr;
 }
 
-u8 decoder_close(DecoderStream *decoder) {
+int decoder_close(DecoderStream *decoder) {
 	pthread_mutex_lock(&decoder->mutex);
 	decoder->state = DECODER_STATE_STOPPED;
 	pthread_cond_signal(&decoder->cond);
@@ -246,7 +248,7 @@ u8 decoder_close(DecoderStream *decoder) {
 	return RET_SUCCESS;
 }
 
-u8 decoder_play(DecoderStream *decoder) {
+int decoder_play(DecoderStream *decoder) {
 	pthread_mutex_lock(&decoder->mutex);
 	decoder->state = DECODER_STATE_PLAYING;
 	pthread_cond_signal(&decoder->cond);
@@ -255,7 +257,7 @@ u8 decoder_play(DecoderStream *decoder) {
 	return RET_SUCCESS;
 }
 
-u8 decoder_pause(DecoderStream *decoder) {
+int decoder_pause(DecoderStream *decoder) {
 	pthread_mutex_lock(&decoder->mutex);
 	decoder->state = DECODER_STATE_PAUSED;
 	pthread_cond_signal(&decoder->cond);
@@ -264,7 +266,7 @@ u8 decoder_pause(DecoderStream *decoder) {
 	return RET_SUCCESS;
 }
 
-u8 decoder_seek(DecoderStream *decoder, u64 target) {
+int decoder_seek(DecoderStream *decoder, uint64_t target) {
 	pthread_mutex_lock(&decoder->mutex);
 
 	decoder->seek_requested = true;
@@ -276,14 +278,14 @@ u8 decoder_seek(DecoderStream *decoder, u64 target) {
 	return RET_SUCCESS;
 }
 
-u64 decoder_get_sample_position(DecoderStream *decoder) {
+uint64_t decoder_get_sample_position(DecoderStream *decoder) {
 	pthread_mutex_lock(&decoder->mutex);
-	u64 pos = decoder->sample_position;
+	uint64_t pos = decoder->sample_position;
 	pthread_mutex_unlock(&decoder->mutex);
 
 	return pos;
 }
 
-u64 decoder_get_sample_duration(DecoderStream *decoder) {
+uint64_t decoder_get_sample_duration(DecoderStream *decoder) {
 	return decoder ? decoder->sample_duration : 0;
 }

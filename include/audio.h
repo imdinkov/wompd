@@ -4,6 +4,7 @@
 #ifndef AUDIO_H
 #define AUDIO_H
 
+#include <stdint.h>
 #include <spa/param/audio/format-utils.h>
 
 #include "ring_buffer.h"
@@ -23,25 +24,25 @@ typedef struct {
 	struct pw_stream *stream;
 	struct spa_hook  stream_listener;
 
-	u32 sample_rate;
+	uint32_t sample_rate;
 
 	AudioChannels channels;
 	
-	u64 sample_duration;
-	u64 sample_position;
+	uint64_t sample_duration;
+	uint64_t sample_position;
 
 	RingBuffer *ringbuf;
 
 	AudioState state;
 } AudioStream;
 
-u8 audio_init(int *argc, char **argv[]);
-u8 audio_deinit(void);
+int audio_init(int *argc, char **argv[]);
+int audio_deinit(void);
 
-AudioStream *audio_open(const u32 sample_rate, const AudioChannels channels, const u64 sample_duration);
-u8 audio_close(AudioStream *audio);
+AudioStream *audio_open(const uint32_t sample_rate, const AudioChannels channels, const uint64_t sample_duration);
+int audio_close(AudioStream *audio);
 
-u8 audio_play(AudioStream *audio);
-u8 audio_pause(AudioStream *audio);
+int audio_play(AudioStream *audio);
+int audio_pause(AudioStream *audio);
 
 #endif
