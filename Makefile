@@ -21,7 +21,7 @@ PKG_CFLAGS = $(PW_CFLAGS) $(AV_CFLAGS)
 PKG_LIBS   = $(PW_LIBS) $(AV_LIBS)
 
 CCMD = clang
-CFLAGS_BASE = -Wall -Wextra -std=gnu23 -I$(INC_DIR) -include types.h -include log.h $(PKG_CFLAGS)
+CFLAGS_BASE = -Wall -Wextra -std=gnu23 -I$(INC_DIR) -include status.h -include math_def.h -include log.h $(PKG_CFLAGS)
 
 ifeq ($(MODE), debug)
 	CFLAGS_MODE = -g -O0 -DDEBUG

@@ -3,6 +3,8 @@
 
 #include "audio.h"
 
+#include "float32.h"
+
 #include <pipewire/pipewire.h>
 
 #define AUDIO_LOOP_NAME   "wompd-pipewire-audio-loop"
@@ -19,18 +21,18 @@ static void audio_process(void *data) {
 	if (!b) return;
 
 	struct spa_buffer *buf = b->buffer;
-	f32 *samples = buf->datas[0].data;
+	float32_t *samples = buf->datas[0].data;
 	if (!samples) return;
 
-	u32 stride = audio->channels * sizeof(f32);
-	u32 n_frames = buf->datas[0].maxsize / stride;
+	uint32_t stride = audio->channels * sizeof(float32_t);
+	uint32_t n_frames = buf->datas[0].maxsize / stride;
 
-	if (b->requested) n_frames = SPA_MIN((u32)b->requested, n_frames);
+	if (b->requested) n_frames = SPA_MIN((uint32_t)b->requested, n_frames);
 
-	size_t requested_bytes = n_frames * audio->channels * sizeof(f32);
+	size_t requested_bytes = n_frames * audio->channels * sizeof(float32_t);
 	size_t bytes_read = ringbuf_read(audio->ringbuf, samples, requested_bytes);
 
-	if (bytes_read < requested_bytes) memset((u8 *)samples + bytes_read, 0, (requested_bytes - bytes_read));
+	if (bytes_read < requested_bytes) memset((uint8_t *)samples + bytes_read, 0, (requested_bytes - bytes_read));
 
 	buf->datas[0].chunk->offset = 0;
 	buf->datas[0].chunk->stride = stride;
@@ -44,7 +46,7 @@ static const struct pw_stream_events STREAM_EVENTS = {
 	.process = &audio_process,
 };
 
-u8 audio_init(int *argc, char **argv[]) {
+int audio_init(int *argc, char **argv[]) {
 	pw_init(argc, argv);
 
 	LOG_INFO("Compiled with libpipewire %s", pw_get_headers_version());
@@ -76,7 +78,7 @@ u8 audio_init(int *argc, char **argv[]) {
 	return RET_SUCCESS;
 }
 
-u8 audio_deinit(void) {
+int audio_deinit(void) {
 	if (loop) pw_thread_loop_stop(loop);
 
 	if (core) {
@@ -99,7 +101,7 @@ u8 audio_deinit(void) {
 	return RET_SUCCESS;
 }
 
-AudioStream *audio_open(const u32 sample_rate, const AudioChannels channels, const u64 sample_duration) {
+AudioStream *audio_open(const uint32_t sample_rate, const AudioChannels channels, const uint64_t sample_duration) {
 	AudioStream *audio = malloc(sizeof(AudioStream));
 	if (!audio) {
 		LOG_ERROR("Failed to allocate memory for Audio structure: %s (code %d)", strerror(errno), errno);
@@ -153,7 +155,7 @@ AudioStream *audio_open(const u32 sample_rate, const AudioChannels channels, con
 	pw_stream_add_listener(audio->stream, &audio->stream_listener, &STREAM_EVENTS, audio);
 
 	const struct spa_pod *stream_params[1];
-	u8 buffer[1024];
+	uint8_t buffer[1024];
 	struct spa_pod_builder builder = SPA_POD_BUILDER_INIT(buffer, sizeof(buffer));
 	stream_params[0] = spa_format_audio_raw_build(&builder, SPA_PARAM_EnumFormat, &audio_info);
 	if (!stream_params[0]) {
@@ -185,7 +187,7 @@ cleanup:
 	return nullptr;
 }
 
-u8 audio_close(AudioStream *audio) {
+int audio_close(AudioStream *audio) {
 	pw_thread_loop_lock(loop);
 	
 	if (audio->stream) {
@@ -202,7 +204,7 @@ u8 audio_close(AudioStream *audio) {
 	return RET_SUCCESS;
 }
 
-u8 audio_play(AudioStream *audio) {
+int audio_play(AudioStream *audio) {
 	if (audio->state == AUDIO_STATE_PLAYING) return RET_SUCCESS;
 
 	pw_thread_loop_lock(loop);
@@ -221,7 +223,7 @@ u8 audio_play(AudioStream *audio) {
 	return RET_SUCCESS;
 }
 
-u8 audio_pause(AudioStream *audio) {
+int audio_pause(AudioStream *audio) {
 	if (audio->state == AUDIO_STATE_PAUSED) return RET_SUCCESS;
 
 	pw_thread_loop_lock(loop);

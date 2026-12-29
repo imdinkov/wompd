@@ -7,10 +7,10 @@
 #include <stdarg.h>
 #include <time.h>
 
-static u8 minimum_log_level = LOG_LEVEL_DEBUG;
-static u8 minimum_errout_level = LOG_LEVEL_WARN;
+static uint8_t minimum_log_level = LOG_LEVEL_DEBUG;
+static uint8_t minimum_errout_level = LOG_LEVEL_WARN;
 
-static const char *level_name(u8 level) {
+static const char *level_name(uint8_t level) {
 	switch (level) {
 		case LOG_LEVEL_DEBUG: return "DEBUG";
 		case LOG_LEVEL_INFO:  return "INFO";
@@ -21,7 +21,7 @@ static const char *level_name(u8 level) {
 	}
 }
 
-void logger_log(u8 level, const char *fmt, ...) {
+void logger_log(uint8_t level, const char *fmt, ...) {
     if (level < minimum_log_level) return;
 
 		FILE *stream = level >= minimum_errout_level ? stderr : stdout;
@@ -45,5 +45,5 @@ void logger_log(u8 level, const char *fmt, ...) {
     fflush(stream);
 }
 
-void logger_set_minimum_log_level(u8 level)    { minimum_log_level =    level; }
-void logger_set_minimum_errout_level(u8 level) { minimum_errout_level = level; }
+void logger_set_minimum_log_level(uint8_t level)    { minimum_log_level =    level; }
+void logger_set_minimum_errout_level(uint8_t level) { minimum_errout_level = level; }
