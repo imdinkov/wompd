@@ -49,29 +49,29 @@ static const struct pw_stream_events STREAM_EVENTS = {
 int audio_init(int *argc, char **argv[]) {
 	pw_init(argc, argv);
 
-	LOG_INFO("Compiled with libpipewire %s", pw_get_headers_version());
-	LOG_INFO("Linked with libpipewire %s", pw_get_library_version());
+	log_msg(LOG_LVL_INFO, "Compiled with libpipewire %s", pw_get_headers_version());
+	log_msg(LOG_LVL_INFO, "Linked with libpipewire %s", pw_get_library_version());
 
 	loop = pw_thread_loop_new(AUDIO_LOOP_NAME, NULL);	
 	if (!loop) {
-		LOG_ERROR("Failed to create PipeWire thread loop: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to create PipeWire thread loop: %s (code %d)", strerror(errno), errno);
 		return RET_FAILED;
 	}
 
 	context = pw_context_new(pw_thread_loop_get_loop(loop), NULL, 0);
 	if (!context) {
-		LOG_ERROR("Failed to create PipeWire context: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to create PipeWire context: %s (code %d)", strerror(errno), errno);
 		return RET_FAILED;
 	}
 
 	core = pw_context_connect(context, NULL, 0);
 	if (!core) {
-		LOG_ERROR("Failed to connect PipeWire context: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to connect PipeWire context: %s (code %d)", strerror(errno), errno);
 		return RET_FAILED;
 	}
 
 	if (pw_thread_loop_start(loop) < 0) {
-		LOG_ERROR("Failed to start PipeWire thread loop: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to start PipeWire thread loop: %s (code %d)", strerror(errno), errno);
 		return RET_FAILED;
 	}
 
@@ -104,7 +104,7 @@ int audio_deinit(void) {
 AudioStream *audio_open(const uint32_t sample_rate, const AudioChannels channels, const uint64_t sample_duration) {
 	AudioStream *audio = malloc(sizeof(AudioStream));
 	if (!audio) {
-		LOG_ERROR("Failed to allocate memory for Audio structure: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to allocate memory for Audio structure: %s (code %d)", strerror(errno), errno);
 		return nullptr;
 	}
 
@@ -126,7 +126,7 @@ AudioStream *audio_open(const uint32_t sample_rate, const AudioChannels channels
 		audio_info.position[0] = SPA_AUDIO_CHANNEL_FL;
 		audio_info.position[1] = SPA_AUDIO_CHANNEL_FR;
 	} else {
-		LOG_ERROR("Unsupported channel count: %d (Only mono and stereo are supported)", audio->channels);
+		log_msg(LOG_LVL_ERROR, "Unsupported channel count: %d (Only mono and stereo are supported)", audio->channels);
 		goto cleanup;
 	}
 
@@ -136,7 +136,7 @@ AudioStream *audio_open(const uint32_t sample_rate, const AudioChannels channels
 			PW_KEY_MEDIA_ROLE,     "Music",
 			NULL);
 	if (!stream_props) {
-		LOG_ERROR("Failed to create PipeWire stream properties: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to create PipeWire stream properties: %s (code %d)", strerror(errno), errno);
 		goto cleanup;
 	}
 
@@ -144,7 +144,7 @@ AudioStream *audio_open(const uint32_t sample_rate, const AudioChannels channels
 
 	audio->stream = pw_stream_new(core, AUDIO_STREAM_NAME, stream_props);
 	if (!audio->stream) {
-		LOG_ERROR("Failed to create PipeWire stream: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to create PipeWire stream: %s (code %d)", strerror(errno), errno);
 		pw_thread_loop_unlock(loop);
 		pw_properties_free(stream_props);
 		goto cleanup;
@@ -159,7 +159,7 @@ AudioStream *audio_open(const uint32_t sample_rate, const AudioChannels channels
 	struct spa_pod_builder builder = SPA_POD_BUILDER_INIT(buffer, sizeof(buffer));
 	stream_params[0] = spa_format_audio_raw_build(&builder, SPA_PARAM_EnumFormat, &audio_info);
 	if (!stream_params[0]) {
-		LOG_ERROR("Failed to build PipeWire SPA audio format pod: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to build PipeWire SPA audio format pod: %s (code %d)", strerror(errno), errno);
 		pw_thread_loop_unlock(loop);
 		goto cleanup;
 	}	
@@ -171,7 +171,7 @@ AudioStream *audio_open(const uint32_t sample_rate, const AudioChannels channels
 				PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS | PW_STREAM_FLAG_RT_PROCESS | PW_STREAM_FLAG_INACTIVE,
 				stream_params,
 				1) < 0) {
-		LOG_ERROR("Failed to connect PipeWire stream: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to connect PipeWire stream: %s (code %d)", strerror(errno), errno);
 		pw_thread_loop_unlock(loop);
 		goto cleanup;
 	}
@@ -211,7 +211,7 @@ int audio_play(AudioStream *audio) {
 
 	int res = pw_stream_set_active(audio->stream, true);
 	if (res < 0) {
-		LOG_ERROR("Failed to activate PipeWire stream: %s (code %d)", strerror(-res), -res);
+		log_msg(LOG_LVL_ERROR, "Failed to activate PipeWire stream: %s (code %d)", strerror(-res), -res);
 		pw_thread_loop_unlock(loop);
 		return RET_FAILED;
 	}
@@ -230,7 +230,7 @@ int audio_pause(AudioStream *audio) {
 
 	int res = pw_stream_set_active(audio->stream, false);
 	if (res < 0) {
-		LOG_ERROR("Failed to deactivate PipeWire stream: %s (code %d)", strerror(-res), -res);
+		log_msg(LOG_LVL_ERROR, "Failed to deactivate PipeWire stream: %s (code %d)", strerror(-res), -res);
 		pw_thread_loop_unlock(loop);
 		return RET_FAILED;
 	}

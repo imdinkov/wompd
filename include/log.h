@@ -4,22 +4,20 @@
 #ifndef LOG_H
 #define LOG_H
 
-#include <stdint.h>
+typedef enum {
+	LOG_LVL_ERROR = 0,
+	LOG_LVL_WARN  = 1,
+	LOG_LVL_INFO  = 2,
+	LOG_LVL_DEBUG = 3,
+} log_level;
 
-#define LOG_LEVEL_DEBUG 0
-#define LOG_LEVEL_INFO  1
-#define LOG_LEVEL_WARN  2
-#define LOG_LEVEL_ERROR 3
-#define LOG_LEVEL_FATAL 4
+typedef enum {
+	LOG_MOD_SYSLOG = 0,
+	LOG_MOD_STDIO  = 1,
+} log_mode;
 
-void logger_log(uint8_t level, const char *fmt, ...);
-void logger_set_minimum_log_level(uint8_t level);
-void logger_set_minimum_errout_level(uint8_t level);
-
-#define LOG_DEBUG(...) logger_log(LOG_LEVEL_DEBUG, __VA_ARGS__)
-#define LOG_INFO(...)  logger_log(LOG_LEVEL_INFO,  __VA_ARGS__)
-#define LOG_WARN(...)  logger_log(LOG_LEVEL_WARN,  __VA_ARGS__)
-#define LOG_ERROR(...) logger_log(LOG_LEVEL_ERROR, __VA_ARGS__)
-#define LOG_FATAL(...) logger_log(LOG_LEVEL_FATAL, __VA_ARGS__)
+void log_open(const char *ident, log_mode mode);
+void log_close();
+void log_msg(log_level level, const char *fmt, ...);
 
 #endif

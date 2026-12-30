@@ -18,7 +18,7 @@ int playback_deinit(void) {
 PlaybackTrack *playback_open(const char *path) {
 	PlaybackTrack *track = malloc(sizeof(PlaybackTrack));
 	if (!track) {
-		LOG_ERROR("Failed to allocate memory for Playback track structure: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to allocate memory for Playback track structure: %s (code %d)", strerror(errno), errno);
 		return nullptr;
 	}
 
@@ -36,7 +36,7 @@ PlaybackTrack *playback_open(const char *path) {
 	track->audio = audio_open(track->decoder->sample_rate, AUDIO_CHANNELS_STEREO, 1);
 	track->audio->ringbuf = track->ringbuf;
 
-	LOG_INFO("Playback opened: %s", track->path);
+	log_msg(LOG_LVL_INFO, "Playback opened: %s", track->path);
 
 	return track;
 }
@@ -53,7 +53,7 @@ int playback_close(PlaybackTrack *track) {
 	free(track);
 	track = NULL;
 
-	LOG_INFO("Playback closed: %s", path);
+	log_msg(LOG_LVL_INFO, "Playback closed: %s", path);
 
 	return RET_SUCCESS;
 }
@@ -62,7 +62,7 @@ int playback_play(PlaybackTrack *track) {
 	decoder_play(track->decoder);
 	audio_play(track->audio);
 
-	LOG_INFO("Playback started: %s", track->path);
+	log_msg(LOG_LVL_INFO, "Playback started: %s", track->path);
 
 	return RET_SUCCESS;
 }
@@ -71,7 +71,7 @@ int playback_pause(PlaybackTrack *track) {
 	audio_pause(track->audio);
 	decoder_pause(track->decoder);
 
-	LOG_INFO("Playback stoped: %s", track->path);
+	log_msg(LOG_LVL_INFO, "Playback stoped: %s", track->path);
 
 	return RET_SUCCESS;
 }

@@ -13,7 +13,7 @@ static void *decoder_process(void *data) {
 	AVPacket *packet = av_packet_alloc();
 	AVFrame  *frame  = av_frame_alloc();
 	if (!packet || !frame) {
-		LOG_ERROR("Failed to allocate packet or frame in decoder thread");
+		log_msg(LOG_LVL_ERROR, "Failed to allocate packet or frame in decoder thread");
 		if (packet) av_packet_free(&packet);
 		if (frame) av_frame_free(&frame);
 		return NULL;
@@ -21,7 +21,7 @@ static void *decoder_process(void *data) {
 
 	uint8_t *audio_block = malloc(MAX_SAMPLES_PER_CHANNEL * decoder->channels * sizeof(float32_t));
 	if (!audio_block) {
-		LOG_ERROR("Failed to allocate memory for resampled audio block: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to allocate memory for resampled audio block: %s (code %d)", strerror(errno), errno);
 		return NULL;
 	}
 
@@ -82,7 +82,7 @@ static void *decoder_process(void *data) {
 			if (converted_count < 0) {
 				char err_buf[AV_ERROR_MAX_STRING_SIZE];
 				av_strerror(converted_count, err_buf, sizeof(err_buf));
-				LOG_ERROR("Error during swr_convert: %s (code: %d)", err_buf, converted_count);
+				log_msg(LOG_LVL_ERROR, "Error during swr_convert: %s (code: %d)", err_buf, converted_count);
 			} else if (converted_count > 0) {
 				size_t bytes_to_write = converted_count * decoder->channels * sizeof(float32_t);
 				ringbuf_write(decoder->ring_buffer, audio_block, bytes_to_write);
@@ -105,7 +105,7 @@ static void *decoder_process(void *data) {
 DecoderStream *decoder_open(const char *path, const DecoderChannels channels) {
 	DecoderStream *decoder = malloc(sizeof(DecoderStream));
 	if (!decoder) {
-		LOG_ERROR("Failed to allocate memory for Decoder structure: %s (code %d)", strerror(errno), errno);
+		log_msg(LOG_LVL_ERROR, "Failed to allocate memory for Decoder structure: %s (code %d)", strerror(errno), errno);
 		return nullptr;
 	}
 
@@ -122,20 +122,20 @@ DecoderStream *decoder_open(const char *path, const DecoderChannels channels) {
 	res = avformat_open_input(&decoder->format_context, path, NULL, NULL);
 	if (res < 0) {
 		av_strerror(res, error_buffer, sizeof(error_buffer));
-		LOG_ERROR("Failed to open input file '%s': %s (code: %d)", path, error_buffer, res);
+		log_msg(LOG_LVL_ERROR, "Failed to open input file '%s': %s (code: %d)", path, error_buffer, res);
 		return decoder;
 	}
 
 	res = avformat_find_stream_info(decoder->format_context, NULL);
 	if (res < 0) {
 		av_strerror(res, error_buffer, sizeof(error_buffer));
-		LOG_ERROR("Failed to find audio stream info for '%s': %s (code: %d)", path, error_buffer, res);
+		log_msg(LOG_LVL_ERROR, "Failed to find audio stream info for '%s': %s (code: %d)", path, error_buffer, res);
 		goto cleanup;
 	}
 
 	res = av_find_best_stream(decoder->format_context, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
 	if (res < 0) {
-		LOG_ERROR("No audio stream found in file: %s", path);
+		log_msg(LOG_LVL_ERROR, "No audio stream found in file: %s", path);
 		goto cleanup;
 	}
 	decoder->stream_index = res;
@@ -143,20 +143,20 @@ DecoderStream *decoder_open(const char *path, const DecoderChannels channels) {
 	AVCodecParameters *codec_params = decoder->format_context->streams[decoder->stream_index]->codecpar;
 	const AVCodec *codec = avcodec_find_decoder(codec_params->codec_id);
 	if (!codec) {
-		LOG_ERROR("Unsupported codec ID: %d", codec_params->codec_id);
+		log_msg(LOG_LVL_ERROR, "Unsupported codec ID: %d", codec_params->codec_id);
 		goto cleanup;
 	}
 
 	decoder->codec_context = avcodec_alloc_context3(codec);
 	if (!decoder->codec_context) {
-		LOG_ERROR("Failed to allocate codec context");
+		log_msg(LOG_LVL_ERROR, "Failed to allocate codec context");
 		goto cleanup;
 	}
 
 	res = avcodec_parameters_to_context(decoder->codec_context, codec_params);
 	if (res < 0) {
 		av_strerror(res, error_buffer, sizeof(error_buffer));
-		LOG_ERROR("Failed to copy codec parameters: %s (code: %d)", error_buffer, res);
+		log_msg(LOG_LVL_ERROR, "Failed to copy codec parameters: %s (code: %d)", error_buffer, res);
 		goto cleanup;
 	}
 
@@ -165,7 +165,7 @@ DecoderStream *decoder_open(const char *path, const DecoderChannels channels) {
 	res = avcodec_open2(decoder->codec_context, codec, NULL);
 	if (res < 0) {
 		av_strerror(res, error_buffer, sizeof(error_buffer));
-		LOG_ERROR("Failed to open codec: %s (code: %d)", error_buffer, res);
+		log_msg(LOG_LVL_ERROR, "Failed to open codec: %s (code: %d)", error_buffer, res);
 		goto cleanup;
 	}
 
@@ -186,14 +186,14 @@ DecoderStream *decoder_open(const char *path, const DecoderChannels channels) {
 
 	if (res < 0 || !decoder->resampler_context) {
 		av_strerror(res, error_buffer, sizeof(error_buffer));
-		LOG_ERROR("Failed to allocate resampler context: %s (code: %d)", error_buffer, res);
+		log_msg(LOG_LVL_ERROR, "Failed to allocate resampler context: %s (code: %d)", error_buffer, res);
 		goto cleanup;
 	}
 
 	res = swr_init(decoder->resampler_context);
 	if (res < 0) {
 		av_strerror(res, error_buffer, sizeof(error_buffer));
-		LOG_ERROR("Failed to initialize resampler: %s (code: %d)", error_buffer, res);
+		log_msg(LOG_LVL_ERROR, "Failed to initialize resampler: %s (code: %d)", error_buffer, res);
 		goto cleanup;
 	}
 
@@ -215,7 +215,7 @@ DecoderStream *decoder_open(const char *path, const DecoderChannels channels) {
 
 	res = pthread_create(&decoder->thread, NULL, &decoder_process, decoder);
 	if (res != 0) {
-		LOG_ERROR("Failed to create decoder thread: %s (code %d)", strerror(res), res);
+		log_msg(LOG_LVL_ERROR, "Failed to create decoder thread: %s (code %d)", strerror(res), res);
 		decoder->state = DECODER_STATE_STOPPED;
 		goto cleanup;
 	}

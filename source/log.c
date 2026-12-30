@@ -3,30 +3,52 @@
 
 #include "log.h"
 
-#include <stdio.h>
 #include <stdarg.h>
+#include <stdio.h>
+#include <syslog.h>
 #include <time.h>
 
-static uint8_t minimum_log_level = LOG_LEVEL_DEBUG;
-static uint8_t minimum_errout_level = LOG_LEVEL_WARN;
+static log_mode global_mode;
 
-static const char *level_name(uint8_t level) {
+static const char *level_stdio(log_level level) {
 	switch (level) {
-		case LOG_LEVEL_DEBUG: return "DEBUG";
-		case LOG_LEVEL_INFO:  return "INFO";
-		case LOG_LEVEL_WARN:  return "WARN";
-		case LOG_LEVEL_ERROR: return "ERROR";
-		case LOG_LEVEL_FATAL: return "FATAL";
-		default:              return "UNKNOWN_LEVEL";
+		case LOG_LVL_ERROR: return "ERROR";
+		case LOG_LVL_WARN:  return "WARNING";
+		case LOG_LVL_INFO:  return "INFO";
+		case LOG_LVL_DEBUG: return "DEBUG";
+		default:            return "INFO";
 	}
 }
 
-void logger_log(uint8_t level, const char *fmt, ...) {
-    if (level < minimum_log_level) return;
+static int level_syslog(log_level level) {
+	switch (level) {
+		case LOG_LVL_ERROR: return LOG_ERR;
+		case LOG_LVL_WARN:  return LOG_WARNING;
+		case LOG_LVL_INFO:  return LOG_INFO;
+		case LOG_LVL_DEBUG: return LOG_DEBUG;
+		default:            return LOG_INFO;
+	}
+}
 
-		FILE *stream = level >= minimum_errout_level ? stderr : stdout;
+void log_open(const char *ident, log_mode mode) {
+	global_mode = mode;
+	if (global_mode == LOG_MOD_SYSLOG) openlog(ident, LOG_PID | LOG_NDELAY, LOG_DAEMON);
+}
 
-    time_t raw_time = time(NULL);
+void log_close() {
+	closelog();
+}
+
+void log_msg(log_level level, const char *fmt, ...) {
+	va_list args;
+	va_start(args, fmt);
+
+	char body[512];
+	vsnprintf(body, sizeof(body), fmt, args);
+
+	if (global_mode == LOG_MOD_SYSLOG) syslog(level_syslog(level), "%s", body);
+	else {
+		time_t raw_time = time(NULL);
     struct tm *time_info = localtime(&raw_time);
 
     char timestamp[32];
@@ -34,16 +56,8 @@ void logger_log(uint8_t level, const char *fmt, ...) {
 		if (time_info != NULL) strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M:%S", time_info);
 		else snprintf(timestamp, sizeof(timestamp), "UNKNOWN_TIME");
 
-    fprintf(stream, "[%s][%s]: ", timestamp, level_name(level));
+		fprintf(stdout, "%s [%s] %s\n", timestamp, level_stdio(level), body);
+	}
 
-    va_list args;
-    va_start(args, fmt);
-    vfprintf(stream, fmt, args);
-    va_end(args);
-
-    fputc('\n', stream);
-    fflush(stream);
+	va_end(args);
 }
-
-void logger_set_minimum_log_level(uint8_t level)    { minimum_log_level =    level; }
-void logger_set_minimum_errout_level(uint8_t level) { minimum_errout_level = level; }
